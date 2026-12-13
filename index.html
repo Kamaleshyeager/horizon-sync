@@ -1,0 +1,1824 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Horizon Sync" />
+  <meta name="theme-color" content="#09090B" />
+  <title>Horizon Sync — Enterprise Cross-Device Task & Deadline Manager</title>
+
+  <!-- Inline PWA Web App Manifest via Data URI -->
+  <link rel="manifest" href='data:application/manifest+json;utf8,{"name":"Horizon Sync","short_name":"Horizon","start_url":".","display":"standalone","background_color":"#09090B","theme_color":"#09090B","icons":[{"src":"data:image/svg+xml;utf8,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27><rect width=%27100%27 height=%27100%27 rx=%2724%27 fill=%27%2309090B%27/><circle cx=%2750%27 cy=%2750%27 r=%2728%27 fill=%27none%27 stroke=%27%2310b981%27 stroke-width=%278%27/><path d=%27M50 32v18l12 8%27 stroke=%27%23FAFAFA%27 stroke-width=%277%27 stroke-linecap=%27round%27 fill=%27none%27/></svg>","sizes":"192x192","type":"image/svg+xml"}]}' />
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          },
+          colors: {
+            zinc: {
+              925: '#111114',
+              950: '#09090B'
+            }
+          },
+          animation: {
+            'pulse-subtle': 'pulseSubtle 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+          },
+          keyframes: {
+            pulseSubtle: {
+              '0%, 100%': { opacity: '1' },
+              '50%': { opacity: '0.72' },
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Fortune 500 / Linear / Apple Design Tokens */
+    :root {
+      --bg-canvas: #FAFAFA;
+      --bg-surface: #FFFFFF;
+      --bg-surface-hover: #F4F4F5;
+      --bg-subtle: #F4F4F5;
+      --border-hairline: rgba(9, 9, 11, 0.08);
+      --border-strong: rgba(9, 9, 11, 0.16);
+      --text-primary: #09090B;
+      --text-secondary: #52525B;
+      --text-muted: #71717A;
+      --glass-bg: rgba(250, 250, 250, 0.82);
+    }
+
+    html.dark {
+      --bg-canvas: #09090B;
+      --bg-surface: #111114;
+      --bg-surface-hover: #18181B;
+      --bg-subtle: #18181B;
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #FAFAFA;
+      --text-secondary: #A1A1AA;
+      --text-muted: #71717A;
+      --glass-bg: rgba(9, 9, 11, 0.82);
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      -webkit-tap-highlight-color: transparent;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(env(safe-area-inset-bottom) + 5.5rem);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .glass-nav {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .surface-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .surface-card:hover {
+      border-color: var(--border-strong);
+      background-color: var(--bg-surface-hover);
+    }
+
+    .hairline-border {
+      border-color: var(--border-hairline);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Spring Checkmark Animation */
+    @keyframes checkPop {
+      0% { transform: scale(0.8); }
+      50% { transform: scale(1.18); }
+      100% { transform: scale(1); }
+    }
+    .check-pop {
+      animation: checkPop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    html.dark input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.85);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen selection:bg-emerald-500/20 selection:text-emerald-400">
+
+  <!-- Sticky Glassmorphic Command Header -->
+  <header class="sticky top-0 z-30 glass-nav">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-3">
+      <!-- Brand + Live Sync Telemetry -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polyline points="12 7 12 12 15.5 14"></polyline>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-[15px] font-semibold tracking-tight truncate">Horizon Sync</h1>
+            <span id="workspace-pill" class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-zinc-200/70 dark:bg-zinc-800/90 text-zinc-600 dark:text-zinc-400 border hairline-border">
+              Personal
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums">
+            <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+            <span id="sync-text" class="truncate">Initializing...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Action Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- Theme Toggle (Light / Dark) -->
+        <button onclick="toggleTheme()" class="p-2 rounded-lg hover:bg-zinc-200/60 dark:hover:bg-zinc-800/80 text-zinc-600 dark:text-zinc-400 transition-colors" title="Toggle Light / Dark Mode">
+          <svg id="theme-icon-sun" class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg id="theme-icon-moon" class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+
+        <!-- Desktop Layout Switcher (Board vs List) -->
+        <div class="hidden lg:flex items-center bg-zinc-200/60 dark:bg-zinc-900 border hairline-border rounded-lg p-0.5">
+          <button id="view-board-btn" onclick="setDesktopLayout('board')" class="px-2.5 py-1 rounded-md text-xs font-medium transition-all bg-white dark:bg-zinc-800 text-zinc-950 dark:text-white shadow-xs">
+            Board
+          </button>
+          <button id="view-list-btn" onclick="setDesktopLayout('list')" class="px-2.5 py-1 rounded-md text-xs font-medium transition-all text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200">
+            List
+          </button>
+        </div>
+
+        <!-- Sync & Pair Hub Button -->
+        <button onclick="openModal('sync-modal')" class="px-2.5 py-1.5 rounded-lg bg-zinc-200/60 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 border hairline-border text-xs font-medium flex items-center gap-1.5 transition-colors" title="Pair iPhone & Laptop">
+          <svg class="w-3.5 h-3.5 text-emerald-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+          </svg>
+          <span>Sync</span>
+          <span id="header-room-code" class="hidden md:inline font-mono text-[11px] text-zinc-500 dark:text-zinc-400"></span>
+        </button>
+
+        <!-- How to Access on iPhone & Laptop Guide -->
+        <button onclick="openModal('guide-modal')" class="px-2.5 py-1.5 rounded-lg bg-zinc-200/60 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 border hairline-border text-xs font-medium flex items-center gap-1.5 transition-colors" title="Install on iPhone & Windows 11">
+          <svg class="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+            <line x1="12" y1="18" x2="12.01" y2="18"></line>
+          </svg>
+          <span class="hidden sm:inline">Setup</span>
+        </button>
+
+        <!-- Desktop Primary New Task Button with Keyboard Shortcut Hint -->
+        <button onclick="openTaskModal()" class="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-950 font-medium text-xs transition-all active:scale-[0.98]">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>New Task</span>
+          <kbd class="hidden md:inline-block px-1.5 py-0.5 text-[10px] font-mono rounded bg-zinc-800 dark:bg-zinc-200 text-zinc-300 dark:text-zinc-600">N</kbd>
+        </button>
+      </div>
+    </div>
+
+    <!-- Sub-Navigation: Segmented Horizon Switcher + Search & Sort Controls -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 border-t hairline-border flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+      <!-- Segmented Horizon Tabs -->
+      <div id="horizon-tabs" class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+        <button data-filter="all" onclick="setHorizonFilter('all')" class="filter-tab active px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950">
+          All Active <span id="count-all" class="ml-1 tabular-nums opacity-75">0</span>
+        </button>
+        <button data-filter="upcoming" onclick="setHorizonFilter('upcoming')" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/70">
+          Upcoming <span class="hidden sm:inline opacity-60">(&le;72h)</span> <span id="count-upcoming" class="ml-1 tabular-nums opacity-75">0</span>
+        </button>
+        <button data-filter="short-term" onclick="setHorizonFilter('short-term')" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/70">
+          Short-Term <span class="hidden sm:inline opacity-60">(3–30d)</span> <span id="count-short-term" class="ml-1 tabular-nums opacity-75">0</span>
+        </button>
+        <button data-filter="long-term" onclick="setHorizonFilter('long-term')" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/70">
+          Long-Term <span class="hidden sm:inline opacity-60">(&gt;30d)</span> <span id="count-long-term" class="ml-1 tabular-nums opacity-75">0</span>
+        </button>
+        <button data-filter="completed" onclick="setHorizonFilter('completed')" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/70">
+          Done <span id="count-completed" class="ml-1 tabular-nums opacity-75">0</span>
+        </button>
+      </div>
+
+      <!-- Search, Category Filter & Sort Bar -->
+      <div class="flex items-center gap-2">
+        <!-- Search Input -->
+        <div class="relative flex-1 sm:w-48 lg:w-56">
+          <svg class="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input id="search-input" type="text" oninput="handleSearchInput(this.value)" placeholder="Filter tasks..." class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-zinc-200/50 dark:bg-zinc-900 border hairline-border text-xs placeholder-zinc-400 focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors" />
+        </div>
+
+        <!-- Category Select -->
+        <select id="category-filter" onchange="setCategoryFilter(this.value)" class="bg-zinc-200/50 dark:bg-zinc-900 border hairline-border text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600">
+          <option value="all">All Tags</option>
+          <option value="Work">Work</option>
+          <option value="Study">Study</option>
+          <option value="Personal">Personal</option>
+          <option value="Errands">Errands</option>
+        </select>
+
+        <!-- Sort Select -->
+        <select id="sort-select" onchange="setSortMode(this.value)" class="bg-zinc-200/50 dark:bg-zinc-900 border hairline-border text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600">
+          <option value="deadline">Due Soonest</option>
+          <option value="urgency">Urgency %</option>
+          <option value="newest">Newly Added</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6">
+    <!-- Compact Precision Analytics Strip -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mb-6">
+      <div class="surface-card rounded-xl px-3.5 py-3 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Active Tasks</p>
+          <p id="stat-active" class="text-lg sm:text-xl font-semibold tracking-tight tabular-nums mt-0.5">0</p>
+        </div>
+        <span class="w-2 h-2 rounded-full bg-zinc-400 dark:bg-zinc-500"></span>
+      </div>
+
+      <div class="surface-card rounded-xl px-3.5 py-3 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Due &le; 72 Hours</p>
+          <p id="stat-upcoming" class="text-lg sm:text-xl font-semibold tracking-tight tabular-nums text-amber-500 mt-0.5">0</p>
+        </div>
+        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+      </div>
+
+      <div class="surface-card rounded-xl px-3.5 py-3 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Avg Pressure</p>
+          <p id="stat-pressure" class="text-lg sm:text-xl font-semibold tracking-tight tabular-nums mt-0.5">0%</p>
+        </div>
+        <span id="stat-pressure-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+      </div>
+
+      <div class="surface-card rounded-xl px-3.5 py-3 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Completed Today</p>
+          <p id="stat-completed-today" class="text-lg sm:text-xl font-semibold tracking-tight tabular-nums text-emerald-500 mt-0.5">0</p>
+        </div>
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+      </div>
+    </section>
+
+    <!-- Demo Banner (Visible only when starter demo tasks exist) -->
+    <div id="demo-banner" class="hidden mb-5 px-4 py-2.5 rounded-xl bg-zinc-200/60 dark:bg-zinc-900/90 border hairline-border flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 text-zinc-600 dark:text-zinc-300">
+        <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-medium text-[11px]">Starter Workspace</span>
+        <span>Sample tasks pre-loaded to preview deadline intensity bars across horizons.</span>
+      </div>
+      <button onclick="clearDemoTasks()" class="px-2.5 py-1 rounded-lg bg-white dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 border hairline-border font-medium text-zinc-800 dark:text-zinc-200 transition-colors">
+        Clear Demo Tasks
+      </button>
+    </div>
+
+    <!-- Task Board / List Container -->
+    <div id="tasks-container"></div>
+  </main>
+
+  <!-- Mobile Thumb-Friendly Floating Action Button -->
+  <div class="sm:hidden fixed right-4 z-30" style="bottom: calc(env(safe-area-inset-bottom) + 1.25rem);">
+    <button onclick="openTaskModal()" class="flex items-center gap-2 px-4 py-3 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 font-semibold text-xs shadow-lg active:scale-95 transition-transform">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      <span>New Task</span>
+    </button>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-full max-w-sm px-4"></div>
+
+  <!-- MODAL 1: Quick-Add / Edit Task Modal -->
+  <div id="task-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4">
+    <div class="w-full sm:max-w-lg bg-white dark:bg-[#111114] border hairline-border rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b hairline-border flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <h2 id="task-modal-title" class="text-sm font-semibold">New Task</h2>
+          <span class="text-[11px] font-mono text-zinc-400 hidden sm:inline">ESC to close</span>
+        </div>
+        <button onclick="closeModal('task-modal')" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <form id="task-form" onsubmit="handleTaskSubmit(event)" class="p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+        <input type="hidden" id="task-id" />
+
+        <!-- Title -->
+        <div>
+          <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">Task Title *</label>
+          <input id="task-title" type="text" required placeholder="e.g., Finish GATE Operating Systems PYQ set" class="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border hairline-border text-sm placeholder-zinc-400 focus:outline-none focus:border-zinc-500 transition-colors" />
+        </div>
+
+        <!-- Notes -->
+        <div>
+          <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">Notes <span class="opacity-60">(Optional)</span></label>
+          <textarea id="task-notes" rows="2" placeholder="Key deliverables, links, or milestones..." class="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border hairline-border text-sm placeholder-zinc-400 focus:outline-none focus:border-zinc-500 transition-colors"></textarea>
+        </div>
+
+        <!-- Quick Deadline Presets -->
+        <div>
+          <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">Quick Deadline Presets</label>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="applyPreset('2h')" class="px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 border hairline-border text-xs font-medium transition-colors">+2h</button>
+            <button type="button" onclick="applyPreset('tomorrow9am')" class="px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 border hairline-border text-xs font-medium transition-colors">Tomorrow 9 AM</button>
+            <button type="button" onclick="applyPreset('nextweek')" class="px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 border hairline-border text-xs font-medium transition-colors">Next Week</button>
+            <button type="button" onclick="applyPreset('1month')" class="px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 border hairline-border text-xs font-medium transition-colors">1 Month</button>
+            <button type="button" onclick="applyPreset('3months')" class="px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 border hairline-border text-xs font-medium transition-colors">3 Months</button>
+          </div>
+        </div>
+
+        <!-- Target Deadline & Category Tag -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">Target Deadline *</label>
+            <input id="task-deadline" type="datetime-local" required onchange="autoSuggestHorizon()" class="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border hairline-border text-sm tabular-nums focus:outline-none focus:border-zinc-500 transition-colors" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">Tag</label>
+            <select id="task-category" class="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border hairline-border text-sm focus:outline-none focus:border-zinc-500 transition-colors">
+              <option value="Work">Work</option>
+              <option value="Study">Study</option>
+              <option value="Personal">Personal</option>
+              <option value="Errands">Errands</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Time Horizon Override -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Horizon Bucket</label>
+            <span class="text-[11px] text-emerald-500 font-medium">Auto-matched to deadline</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="horizon" value="upcoming" class="peer sr-only" checked />
+              <div class="p-2.5 rounded-lg border hairline-border bg-zinc-50 dark:bg-zinc-900/60 peer-checked:border-zinc-900 dark:peer-checked:border-zinc-100 peer-checked:bg-zinc-100 dark:peer-checked:bg-zinc-800 text-center transition-all">
+                <p class="text-xs font-semibold">Upcoming</p>
+                <p class="text-[10px] text-zinc-500 mt-0.5">&le; 72 hrs</p>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="horizon" value="short-term" class="peer sr-only" />
+              <div class="p-2.5 rounded-lg border hairline-border bg-zinc-50 dark:bg-zinc-900/60 peer-checked:border-zinc-900 dark:peer-checked:border-zinc-100 peer-checked:bg-zinc-100 dark:peer-checked:bg-zinc-800 text-center transition-all">
+                <p class="text-xs font-semibold">Short-Term</p>
+                <p class="text-[10px] text-zinc-500 mt-0.5">3–30 days</p>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="horizon" value="long-term" class="peer sr-only" />
+              <div class="p-2.5 rounded-lg border hairline-border bg-zinc-50 dark:bg-zinc-900/60 peer-checked:border-zinc-900 dark:peer-checked:border-zinc-100 peer-checked:bg-zinc-100 dark:peer-checked:bg-zinc-800 text-center transition-all">
+                <p class="text-xs font-semibold">Long-Term</p>
+                <p class="text-[10px] text-zinc-500 mt-0.5">&gt; 30 days</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeModal('task-modal')" class="px-3.5 py-2 rounded-lg border hairline-border hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-medium transition-colors">
+            Cancel
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold transition-all">
+            Save Task
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Cross-Device Sync & Account Pairing Modal -->
+  <div id="sync-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4">
+    <div class="w-full sm:max-w-md bg-white dark:bg-[#111114] border hairline-border rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b hairline-border flex items-center justify-between">
+        <h2 class="text-sm font-semibold">Cross-Device Cloud Sync</h2>
+        <button onclick="closeModal('sync-modal')" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <!-- Active Room Code Card -->
+        <div class="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/90 border hairline-border space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">6-Character Room Sync Code</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">Real-Time</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="display-room-code" type="text" readonly class="w-full px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border hairline-border text-base font-mono font-bold tracking-widest text-center uppercase select-all" />
+            <button onclick="copyRoomCode()" class="px-3.5 py-2 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-semibold shrink-0 transition-opacity hover:opacity-90">
+              Copy
+            </button>
+          </div>
+          <p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
+            Enter this exact 6-character code on your iPhone or Windows 11 laptop to mirror tasks instantaneously without needing an account.
+          </p>
+        </div>
+
+        <!-- Join Another Device's Room Code -->
+        <div class="space-y-2">
+          <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-300">Link to Another Device's Code</label>
+          <div class="flex gap-2">
+            <input id="join-room-input" type="text" maxlength="12" placeholder="e.g., HRZ482" class="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border hairline-border text-xs font-mono uppercase placeholder-zinc-400 focus:outline-none focus:border-zinc-500" />
+            <button onclick="joinRoomCode()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shrink-0 transition-colors">
+              Connect
+            </button>
+          </div>
+          <button id="reset-room-btn" onclick="resetToDefaultRoom()" class="hidden text-[11px] text-amber-500 hover:underline">
+            Restore my original device room code
+          </button>
+        </div>
+
+        <!-- Google Sign-In Option -->
+        <div class="pt-3 border-t hairline-border space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-zinc-600 dark:text-zinc-300">Google Account Sync</span>
+            <span id="modal-account-email" class="text-[11px] text-zinc-500 truncate max-w-[180px]">Not linked</span>
+          </div>
+          <button id="google-signin-btn" onclick="signInWithGoogle()" class="w-full py-2 px-3.5 rounded-lg border hairline-border bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs font-medium flex items-center justify-center gap-2 transition-colors">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+              <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+            </svg>
+            <span>Continue with Google</span>
+          </button>
+          <button id="signout-btn" onclick="signOutGoogle()" class="hidden w-full py-1.5 px-3 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+            Unlink Google Account
+          </button>
+        </div>
+
+        <!-- Firebase Cloud Backend Config / Override -->
+        <div class="pt-3 border-t hairline-border space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-medium text-zinc-600 dark:text-zinc-300">Firebase Backend</span>
+              <span id="firebase-source-badge" class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">Local</span>
+            </div>
+            <button type="button" onclick="toggleFirebaseConfigEditor()" class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 hover:underline">
+              Configure / Override
+            </button>
+          </div>
+          <div id="firebase-config-editor" class="hidden space-y-2 pt-1">
+            <textarea id="firebase-config-input" rows="4" placeholder='Paste firebaseConfig JSON or object ({ "apiKey": "...", "projectId": "..." })' class="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border hairline-border text-[11px] font-mono placeholder-zinc-400 focus:outline-none focus:border-zinc-500 resize-none"></textarea>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="saveFirebaseConfigOverride()" class="flex-1 py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors">
+                Save &amp; Connect
+              </button>
+              <button id="clear-firebase-override-btn" type="button" onclick="clearFirebaseConfigOverride()" class="hidden py-1.5 px-3 rounded-lg border hairline-border text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">
+                Reset
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Setup & Access Guide (iPhone + Windows 11 + Anywhere) -->
+  <div id="guide-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4">
+    <div class="w-full sm:max-w-lg bg-white dark:bg-[#111114] border hairline-border rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b hairline-border flex items-center justify-between">
+        <h2 class="text-sm font-semibold">How to Access on iPhone, Laptop & Anywhere</h2>
+        <button onclick="closeModal('guide-modal')" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3.5 max-h-[80vh] overflow-y-auto text-xs leading-relaxed">
+        <div class="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/90 border hairline-border space-y-1.5">
+          <p class="font-semibold text-zinc-900 dark:text-white">Step 1: Host It Online (Takes 30 Seconds)</p>
+          <p class="text-zinc-600 dark:text-zinc-400">
+            Click <strong>Share / Publish</strong> in your editor or drop this single HTML file onto <strong>Netlify Drop</strong>, <strong>Vercel</strong>, or <strong>GitHub Pages</strong> to get your permanent personal link (e.g., <code class="font-mono text-emerald-500">horizon-tasks.netlify.app</code>).
+          </p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/90 border hairline-border space-y-1.5">
+          <p class="font-semibold text-zinc-900 dark:text-white">Step 2: Install as a Native App on iPhone</p>
+          <ol class="list-decimal list-inside space-y-1 text-zinc-600 dark:text-zinc-400">
+            <li>Open your link in <strong>Safari</strong> on iPhone.</li>
+            <li>Tap the <strong>Share button</strong> (square with upward arrow) at the bottom.</li>
+            <li>Tap <strong>Add to Home Screen</strong>. It launches full-screen just like an iOS App Store app.</li>
+          </ol>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/90 border hairline-border space-y-1.5">
+          <p class="font-semibold text-zinc-900 dark:text-white">Step 3: Pin on Windows 11 Laptop</p>
+          <ol class="list-decimal list-inside space-y-1 text-zinc-600 dark:text-zinc-400">
+            <li>Open the same link in <strong>Microsoft Edge</strong> or <strong>Google Chrome</strong>.</li>
+            <li>Click the <strong>Install App icon</strong> in the right side of the address bar and pin it to your Taskbar.</li>
+          </ol>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/90 border hairline-border space-y-1.5">
+          <p class="font-semibold text-zinc-900 dark:text-white">Step 4: Pair Both Devices</p>
+          <p class="text-zinc-600 dark:text-zinc-400">
+            Open <strong>Sync</strong> in the top bar on both devices and enter the same <strong>6-Character Room Sync Code</strong> (or sign in with Google). Changes sync in real time across iPhone, Windows, and any browser.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase & Application Engine -->
+  <script type="module">
+    import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      enableIndexedDbPersistence
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 0. HARDCODED FIREBASE & SYNC ROOM DEFAULTS (PASTE YOUR CREDENTIALS ONCE)
+    // =========================================================================
+    // From console.firebase.google.com -> Project Settings -> Your apps -> Web (</>)
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDG5NVTSzSl3gXtkUBMRXj_RE-4u7wE8cA",
+      authDomain: "horizon-sync-c6508.firebaseapp.com",
+      projectId: "horizon-sync-c6508",
+      storageBucket: "horizon-sync-c6508.firebasestorage.app",
+      messagingSenderId: "1002078652216",
+      appId: "1:1002078652216:web:5449e58ac51bb368dbe3cd"
+    };
+
+    // Shared room code so any device opening your URL joins automatically
+    const DEFAULT_SYNC_ROOM = "KAMAL01";
+
+    // =========================================================================
+    // 1. STATE & CONFIGURATION
+    // =========================================================================
+    const STORAGE_KEYS = {
+      tasks: 'horizon_sync_tasks',
+      firebaseOverride: 'horizon_sync_firebase_config',
+      roomCode: 'horizon_sync_room_code',
+      mergedRooms: 'horizon_sync_merged_rooms',
+      theme: 'horizon_sync_theme'
+    };
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'horizon-sync-enterprise';
+
+    function isFirebaseConfigValid(cfg) {
+      if (!cfg || typeof cfg !== 'object') return false;
+      const key = typeof cfg.apiKey === 'string' ? cfg.apiKey.trim() : '';
+      if (!key) return false;
+      if (/^(YOUR_|PASTE_|REPLACE_|TODO|XXX|API_KEY|<)/i.test(key)) return false;
+      return true;
+    }
+
+    function parseFirebaseConfigInput(rawText) {
+      const trimmed = String(rawText || '').trim();
+      if (!trimmed) return null;
+      // Support both strict JSON and pasted JS object snippet from Firebase Console
+      try {
+        return JSON.parse(trimmed);
+      } catch (_) {
+        const cleaned = trimmed
+          .replace(/^(?:export\s+)?(?:const|let|var)\s+\w+\s*=\s*/, '')
+          .replace(/;+\s*$/, '');
+        const jsonified = cleaned
+          .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+          .replace(/'([^']*)'/g, '"$1"')
+          .replace(/,\s*([}\]])/g, '$1');
+        return JSON.parse(jsonified);
+      }
+    }
+
+    function resolveFirebaseConfig() {
+      try {
+        const overrideRaw = localStorage.getItem(STORAGE_KEYS.firebaseOverride);
+        if (overrideRaw) {
+          const parsedOverride = JSON.parse(overrideRaw);
+          if (isFirebaseConfigValid(parsedOverride)) {
+            return { config: parsedOverride, source: 'override' };
+          }
+        }
+      } catch (e) {
+        console.warn("Saved Firebase override parse notice:", e);
+      }
+
+      if (isFirebaseConfigValid(DEFAULT_FIREBASE_CONFIG)) {
+        return { config: DEFAULT_FIREBASE_CONFIG, source: 'default' };
+      }
+
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const envConfig = JSON.parse(__firebase_config);
+          if (isFirebaseConfigValid(envConfig)) {
+            return { config: envConfig, source: 'env' };
+          }
+        }
+      } catch (e) {
+        console.warn("Firebase config parse notice:", e);
+      }
+
+      return { config: null, source: 'none' };
+    }
+
+    let { config: firebaseConfig, source: firebaseConfigSource } = resolveFirebaseConfig();
+
+    let app = null;
+    let auth = null;
+    let db = null;
+    let currentUser = null;
+    let unsubscribeTasks = null;
+    let unsubscribeAuth = null;
+
+    let tasks = [];
+    let currentHorizonFilter = 'all';
+    let currentCategoryFilter = 'all';
+    let currentSortMode = 'deadline';
+    let searchQuery = '';
+    let desktopLayout = 'board';
+
+    // Room Code for zero-login cross-device pairing
+    let defaultRoomCode = null;
+    let activeRoomCode = null;
+
+    function normalizeRoomCode(code) {
+      return String(code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    }
+
+    function loadLocalTasks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.tasks) ?? localStorage.getItem('horizon-sync-tasks');
+        if (raw === null) return null;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : null;
+      } catch (e) {
+        console.warn("Local tasks load notice:", e);
+        return null;
+      }
+    }
+
+    function saveLocalTasks(list) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(list));
+      } catch (e) {
+        console.warn("Local tasks save notice:", e);
+      }
+    }
+
+    function getMergedRoomsMap() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.mergedRooms);
+        return raw ? JSON.parse(raw) : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function markRoomMerged(roomKey) {
+      try {
+        const map = getMergedRoomsMap();
+        map[roomKey] = Date.now();
+        localStorage.setItem(STORAGE_KEYS.mergedRooms, JSON.stringify(map));
+      } catch (_) {}
+    }
+
+    function hasRoomMerged(roomKey) {
+      return Boolean(getMergedRoomsMap()[roomKey]);
+    }
+
+    function updateFirebaseSourceUI() {
+      const badge = document.getElementById('firebase-source-badge');
+      const clearBtn = document.getElementById('clear-firebase-override-btn');
+      if (badge) {
+        if (firebaseConfigSource === 'override') {
+          badge.textContent = 'Custom Override';
+          badge.className = 'px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+        } else if (firebaseConfigSource === 'default') {
+          badge.textContent = 'Default Config';
+          badge.className = 'px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+        } else if (firebaseConfigSource === 'env') {
+          badge.textContent = 'Environment';
+          badge.className = 'px-1.5 py-0.5 rounded text-[10px] font-medium bg-sky-500/15 text-sky-600 dark:text-sky-400';
+        } else {
+          badge.textContent = 'Local Preview';
+          badge.className = 'px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/15 text-amber-600 dark:text-amber-400';
+        }
+      }
+      if (clearBtn) {
+        if (firebaseConfigSource === 'override') clearBtn.classList.remove('hidden');
+        else clearBtn.classList.add('hidden');
+      }
+    }
+
+    function generateRoomCodeFromUid(uid) {
+      let hash = 0;
+      for (let i = 0; i < uid.length; i++) {
+        hash = ((hash << 5) - hash) + uid.charCodeAt(i);
+        hash |= 0;
+      }
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      let num = Math.abs(hash);
+      for (let i = 0; i < 6; i++) {
+        code += chars[num % chars.length];
+        num = Math.floor(num / chars.length) + (i * 7 + 3);
+      }
+      return code;
+    }
+
+    const getStarterDemoTasks = () => {
+      const now = Date.now();
+      return [
+        {
+          id: 'demo-1',
+          title: 'Finalize API Release Notes & Sprint Sign-off',
+          notes: 'Review staging health checks and share summary before standup.',
+          category: 'Work',
+          horizon: 'upcoming',
+          createdAt: now - 1000 * 60 * 60 * 20,
+          deadline: now + 1000 * 60 * 60 * 3.5, // ~85% elapsed -> Crimson
+          completed: false,
+          isDemo: true
+        },
+        {
+          id: 'demo-2',
+          title: 'GATE 2027: Operating Systems & Concurrency PYQs',
+          notes: 'Complete 35 timed questions on deadlocks, semaphores, and virtual memory.',
+          category: 'Study',
+          horizon: 'short-term',
+          createdAt: now - 1000 * 60 * 60 * 24 * 5,
+          deadline: now + 1000 * 60 * 60 * 24 * 3, // ~62% elapsed -> Amber
+          completed: false,
+          isDemo: true
+        },
+        {
+          id: 'demo-3',
+          title: 'Complete 12 Full-Length Mock Tests & Error Matrix',
+          notes: 'Maintain >90% accuracy on core Data Structures, Algorithms, and DBMS.',
+          category: 'Study',
+          horizon: 'long-term',
+          createdAt: now - 1000 * 60 * 60 * 24 * 12,
+          deadline: now + 1000 * 60 * 60 * 24 * 75, // ~14% elapsed -> Emerald
+          completed: false,
+          isDemo: true
+        }
+      ];
+    };
+
+    // =========================================================================
+    // 2. CLOUD INITIALIZATION & REAL-TIME SYNC
+    // =========================================================================
+    function resolveDefaultRoomCode(user) {
+      const configuredRoom = normalizeRoomCode(DEFAULT_SYNC_ROOM);
+      if (configuredRoom.length >= 4) return configuredRoom;
+      if (user && user.uid) return generateRoomCodeFromUid(user.uid);
+      return 'DEMO99';
+    }
+
+    function loadLocalPreviewFallback(statusText = 'Local Preview Mode') {
+      defaultRoomCode = resolveDefaultRoomCode(null);
+      const savedRoom = normalizeRoomCode(localStorage.getItem(STORAGE_KEYS.roomCode));
+      activeRoomCode = savedRoom.length >= 4 ? savedRoom : defaultRoomCode;
+      updateRoomCodeUI();
+      updateFirebaseSourceUI();
+      setSyncStatus('offline', statusText);
+
+      const stored = loadLocalTasks();
+      if (stored !== null) {
+        tasks = stored;
+      } else {
+        tasks = getStarterDemoTasks();
+        saveLocalTasks(tasks);
+      }
+      renderTasks();
+    }
+
+    async function resetFirebaseClients() {
+      if (unsubscribeTasks) {
+        unsubscribeTasks();
+        unsubscribeTasks = null;
+      }
+      if (unsubscribeAuth) {
+        unsubscribeAuth();
+        unsubscribeAuth = null;
+      }
+      currentUser = null;
+      db = null;
+      auth = null;
+      if (app) {
+        try {
+          await deleteApp(app);
+        } catch (e) {
+          console.warn("App cleanup notice:", e);
+        }
+        app = null;
+      }
+    }
+
+    async function initCloudSync() {
+      await resetFirebaseClients();
+      ({ config: firebaseConfig, source: firebaseConfigSource } = resolveFirebaseConfig());
+      updateFirebaseSourceUI();
+
+      if (!firebaseConfig) {
+        loadLocalPreviewFallback('Local Preview Mode');
+        return;
+      }
+
+      setSyncStatus('syncing', 'Connecting...');
+      const configuredDefault = resolveDefaultRoomCode(null);
+      const savedRoom = normalizeRoomCode(localStorage.getItem(STORAGE_KEYS.roomCode));
+      defaultRoomCode = configuredDefault;
+      activeRoomCode = savedRoom.length >= 4 ? savedRoom : configuredDefault;
+      if (savedRoom && savedRoom !== configuredDefault) {
+        document.getElementById('reset-room-btn')?.classList.remove('hidden');
+      }
+      updateRoomCodeUI();
+
+      try {
+        app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        try {
+          await enableIndexedDbPersistence(db);
+        } catch (persistErr) {
+          console.info("Persistence notice:", persistErr.code);
+        }
+
+        // Authenticate FIRST before querying Firestore
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else if (!auth.currentUser) {
+          await signInAnonymously(auth);
+        }
+
+        unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+          currentUser = user;
+          if (user) {
+            defaultRoomCode = resolveDefaultRoomCode(user);
+            const persistedRoom = normalizeRoomCode(localStorage.getItem(STORAGE_KEYS.roomCode));
+            if (!activeRoomCode || activeRoomCode === 'DEMO99') {
+              activeRoomCode = persistedRoom.length >= 4 ? persistedRoom : defaultRoomCode;
+            }
+            updateAccountUI(user);
+            updateRoomCodeUI();
+            subscribeToTasksCollection();
+          } else {
+            setSyncStatus('offline', 'Signed Out');
+          }
+        });
+      } catch (error) {
+        console.error("Cloud init error:", error);
+        await resetFirebaseClients();
+        loadLocalPreviewFallback('Offline Mode');
+      }
+    }
+
+    function getTasksCollectionRef() {
+      // If user signed in with Google and hasn't overridden with a custom room code, sync to their Google UID
+      if (currentUser && !currentUser.isAnonymous && activeRoomCode === defaultRoomCode) {
+        return collection(db, 'artifacts', appId, 'users', currentUser.uid, 'tasks');
+      }
+      // Otherwise sync via the shared room code so iPhone & Windows 11 share identical tasks seamlessly
+      return collection(db, 'artifacts', appId, 'public', 'data', `room_${activeRoomCode}`);
+    }
+
+    function getCurrentRoomMergeKey() {
+      const projectKey = firebaseConfig?.projectId || 'default';
+      if (currentUser && !currentUser.isAnonymous && activeRoomCode === defaultRoomCode) {
+        return `${projectKey}:user:${currentUser.uid}`;
+      }
+      return `${projectKey}:room:${activeRoomCode}`;
+    }
+
+    function isTaskAlreadyInCloud(localTask, cloudTasks) {
+      return cloudTasks.some((c) => {
+        if (c.id === localTask.id || (c.localId && c.localId === localTask.id)) return true;
+        return (
+          c.title === localTask.title &&
+          Number(c.deadline || 0) === Number(localTask.deadline || 0) &&
+          Number(c.createdAt || 0) === Number(localTask.createdAt || 0)
+        );
+      });
+    }
+
+    async function mergeLocalTasksToCloud(colRef, cloudTasks, roomKey) {
+      const localTasks = loadLocalTasks() || [];
+      const realLocalTasks = localTasks.filter((t) => t && !t.isDemo && t.title);
+
+      if (realLocalTasks.length === 0) {
+        markRoomMerged(roomKey);
+        return 0;
+      }
+
+      let uploadedCount = 0;
+      for (const localTask of realLocalTasks) {
+        if (!isTaskAlreadyInCloud(localTask, cloudTasks)) {
+          const { id, ...rest } = localTask;
+          await addDoc(colRef, {
+            ...rest,
+            localId: id || null,
+            isDemo: false
+          });
+          uploadedCount++;
+        }
+      }
+
+      markRoomMerged(roomKey);
+      return uploadedCount;
+    }
+
+    function subscribeToTasksCollection() {
+      if (!db || !currentUser) return;
+      if (unsubscribeTasks) unsubscribeTasks();
+
+      setSyncStatus('syncing', 'Syncing...');
+      const colRef = getTasksCollectionRef();
+      const roomKey = getCurrentRoomMergeKey();
+      let mergeInFlight = false;
+
+      unsubscribeTasks = onSnapshot(
+        colRef,
+        { includeMetadataChanges: true },
+        async (snapshot) => {
+          const loaded = [];
+          snapshot.forEach((docSnap) => {
+            loaded.push({ id: docSnap.id, ...docSnap.data() });
+          });
+
+          // Safe Local-to-Cloud Merge on first connect (wait for server snapshot when online)
+          if (!mergeInFlight && !hasRoomMerged(roomKey) && (!snapshot.metadata.fromCache || !navigator.onLine)) {
+            mergeInFlight = true;
+            try {
+              const mergedCount = await mergeLocalTasksToCloud(colRef, loaded, roomKey);
+              if (mergedCount > 0) {
+                showToast(`Synced ${mergedCount} local task${mergedCount > 1 ? 's' : ''} to room ${activeRoomCode}.`);
+                return;
+              }
+            } catch (mergeErr) {
+              console.error("Local-to-cloud merge error:", mergeErr);
+            } finally {
+              mergeInFlight = false;
+            }
+          }
+
+          // If brand-new empty workspace with no local tasks to merge, seed starter tasks once
+          const hasPendingLocal = !hasRoomMerged(roomKey) && (loadLocalTasks() || []).some((t) => t && !t.isDemo);
+          if (loaded.length === 0 && !snapshot.metadata.fromCache && !hasPendingLocal && !window.__seededOnce) {
+            window.__seededOnce = true;
+            seedStarterTasksToCloud();
+            return;
+          }
+
+          tasks = loaded;
+          // Keep localStorage mirrored as offline fallback once room merge has settled
+          if (hasRoomMerged(roomKey) && !snapshot.metadata.fromCache) {
+            saveLocalTasks(loaded);
+          }
+
+          if (snapshot.metadata.hasPendingWrites) {
+            setSyncStatus('syncing', 'Saving...');
+          } else if (snapshot.metadata.fromCache && !navigator.onLine) {
+            setSyncStatus('offline', 'Offline • Cached');
+          } else {
+            setSyncStatus('synced', `Synced • ${activeRoomCode}`);
+          }
+
+          renderTasks();
+        },
+        (error) => {
+          console.error("Snapshot error:", error);
+          if (tasks.length === 0) {
+            const fallback = loadLocalTasks();
+            if (fallback && fallback.length > 0) {
+              tasks = fallback;
+              renderTasks();
+            }
+          }
+          setSyncStatus('offline', 'Reconnecting...');
+        }
+      );
+    }
+
+    async function seedStarterTasksToCloud() {
+      const starters = getStarterDemoTasks();
+      const colRef = getTasksCollectionRef();
+      for (const item of starters) {
+        const { id, ...data } = item;
+        await addDoc(colRef, data);
+      }
+    }
+
+    window.clearDemoTasks = async function () {
+      const demoItems = tasks.filter((t) => t.isDemo);
+      if (db && currentUser) {
+        for (const item of demoItems) {
+          await deleteDoc(doc(getTasksCollectionRef(), item.id));
+        }
+      } else {
+        tasks = tasks.filter((t) => !t.isDemo);
+        saveLocalTasks(tasks);
+        renderTasks();
+      }
+      showToast("Starter demo tasks cleared.");
+    };
+
+    // =========================================================================
+    // 3. ROOM CODE, FIREBASE OVERRIDE & GOOGLE AUTHENTICATION
+    // =========================================================================
+    function updateRoomCodeUI() {
+      const displayInput = document.getElementById('display-room-code');
+      const headerCode = document.getElementById('header-room-code');
+      const workspacePill = document.getElementById('workspace-pill');
+      if (displayInput) displayInput.value = activeRoomCode || '';
+      if (headerCode) headerCode.textContent = activeRoomCode ? `• ${activeRoomCode}` : '';
+      if (workspacePill) workspacePill.textContent = activeRoomCode || 'Personal';
+    }
+
+    window.toggleFirebaseConfigEditor = function () {
+      const editor = document.getElementById('firebase-config-editor');
+      const input = document.getElementById('firebase-config-input');
+      if (!editor) return;
+      const opening = editor.classList.toggle('hidden') === false;
+      if (opening && input && !input.value.trim()) {
+        const current = firebaseConfigSource === 'override' ? firebaseConfig : null;
+        if (current) input.value = JSON.stringify(current, null, 2);
+      }
+    };
+
+    window.saveFirebaseConfigOverride = async function () {
+      const input = document.getElementById('firebase-config-input');
+      if (!input) return;
+      try {
+        const parsed = parseFirebaseConfigInput(input.value);
+        if (!isFirebaseConfigValid(parsed)) {
+          showToast("Enter a valid Firebase config with apiKey.");
+          return;
+        }
+        localStorage.setItem(STORAGE_KEYS.firebaseOverride, JSON.stringify(parsed));
+        document.getElementById('firebase-config-editor')?.classList.add('hidden');
+        await initCloudSync();
+        showToast("Firebase config saved. Connecting...");
+      } catch (e) {
+        showToast("Invalid config format. Paste valid JSON.");
+      }
+    };
+
+    window.clearFirebaseConfigOverride = async function () {
+      localStorage.removeItem(STORAGE_KEYS.firebaseOverride);
+      const input = document.getElementById('firebase-config-input');
+      if (input) input.value = '';
+      document.getElementById('firebase-config-editor')?.classList.add('hidden');
+      await initCloudSync();
+      showToast("Restored default Firebase config.");
+    };
+
+    window.copyRoomCode = function () {
+      const input = document.getElementById('display-room-code');
+      input.select();
+      input.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast(`Copied Room Code: ${activeRoomCode}`);
+      } catch (e) {
+        showToast("Select and copy the code manually.");
+      }
+    };
+
+    window.joinRoomCode = function () {
+      const input = document.getElementById('join-room-input');
+      const raw = normalizeRoomCode(input.value);
+      if (raw.length < 4) {
+        showToast("Enter a valid Room Sync Code.");
+        return;
+      }
+      activeRoomCode = raw;
+      localStorage.setItem(STORAGE_KEYS.roomCode, activeRoomCode);
+      input.value = '';
+      window.__seededOnce = true; // Do not auto-seed when joining an existing room
+      if (activeRoomCode !== defaultRoomCode) {
+        document.getElementById('reset-room-btn').classList.remove('hidden');
+      }
+      updateRoomCodeUI();
+      if (db && currentUser) {
+        subscribeToTasksCollection();
+      }
+      showToast(`Connected to Room ${activeRoomCode}`);
+      closeModal('sync-modal');
+    };
+
+    window.resetToDefaultRoom = function () {
+      localStorage.removeItem(STORAGE_KEYS.roomCode);
+      activeRoomCode = defaultRoomCode;
+      document.getElementById('reset-room-btn').classList.add('hidden');
+      updateRoomCodeUI();
+      if (db && currentUser) {
+        subscribeToTasksCollection();
+      }
+      showToast(`Restored Room ${activeRoomCode}`);
+    };
+
+    window.signInWithGoogle = async function () {
+      if (!auth) {
+        showToast("Cloud auth unavailable in offline preview.");
+        return;
+      }
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+        showToast("Google Account linked!");
+        closeModal('sync-modal');
+      } catch (err) {
+        showToast("Use the 6-character Room Sync Code above to pair devices immediately!");
+      }
+    };
+
+    window.signOutGoogle = async function () {
+      if (!auth) return;
+      await signOut(auth);
+      await signInAnonymously(auth);
+      showToast("Unlinked Google Account.");
+    };
+
+    function updateAccountUI(user) {
+      const emailLabel = document.getElementById('modal-account-email');
+      const googleBtn = document.getElementById('google-signin-btn');
+      const signoutBtn = document.getElementById('signout-btn');
+
+      if (user && !user.isAnonymous && user.email) {
+        emailLabel.textContent = user.email;
+        googleBtn.classList.add('hidden');
+        signoutBtn.classList.remove('hidden');
+      } else {
+        emailLabel.textContent = 'Room Code Mode';
+        googleBtn.classList.remove('hidden');
+        signoutBtn.classList.add('hidden');
+      }
+    }
+
+    function setSyncStatus(state, text) {
+      const dot = document.getElementById('sync-dot');
+      const label = document.getElementById('sync-text');
+      label.textContent = text;
+      dot.className = 'w-1.5 h-1.5 rounded-full ';
+      if (state === 'synced') {
+        dot.className += 'bg-emerald-500';
+      } else if (state === 'syncing') {
+        dot.className += 'bg-sky-500 animate-ping';
+      } else {
+        dot.className += 'bg-amber-500';
+      }
+    }
+
+    // =========================================================================
+    // 4. CRUD OPERATIONS
+    // =========================================================================
+    window.handleTaskSubmit = async function (event) {
+      event.preventDefault();
+      const id = document.getElementById('task-id').value;
+      const title = document.getElementById('task-title').value.trim();
+      const notes = document.getElementById('task-notes').value.trim();
+      const deadlineStr = document.getElementById('task-deadline').value;
+      const category = document.getElementById('task-category').value;
+      const horizon = document.querySelector('input[name="horizon"]:checked').value;
+
+      if (!title || !deadlineStr) return;
+
+      const deadlineMs = new Date(deadlineStr).getTime();
+      const now = Date.now();
+      closeModal('task-modal');
+
+      if (id) {
+        const updated = { title, notes, deadline: deadlineMs, category, horizon, isDemo: false };
+        if (db && currentUser) {
+          await updateDoc(doc(getTasksCollectionRef(), id), updated);
+          showToast("Task updated.");
+        } else {
+          const existing = tasks.find((t) => t.id === id);
+          if (existing) Object.assign(existing, updated);
+          saveLocalTasks(tasks);
+          renderTasks();
+        }
+      } else {
+        const newTask = {
+          title,
+          notes,
+          deadline: deadlineMs,
+          category,
+          horizon,
+          createdAt: now,
+          completed: false,
+          isDemo: false
+        };
+        if (db && currentUser) {
+          await addDoc(getTasksCollectionRef(), newTask);
+          showToast("Added & synced.");
+        } else {
+          newTask.id = 'local-' + now;
+          tasks.unshift(newTask);
+          saveLocalTasks(tasks);
+          renderTasks();
+        }
+      }
+    };
+
+    window.toggleCompleteTask = async function (id, btnEl) {
+      const task = tasks.find((t) => t.id === id);
+      if (!task) return;
+      if (btnEl) btnEl.classList.add('check-pop');
+
+      const nextState = !task.completed;
+      const updates = {
+        completed: nextState,
+        completedAt: nextState ? Date.now() : null
+      };
+
+      if (db && currentUser) {
+        await updateDoc(doc(getTasksCollectionRef(), id), updates);
+        showToast(nextState ? "Completed" : "Reopened");
+      } else {
+        Object.assign(task, updates);
+        saveLocalTasks(tasks);
+        renderTasks();
+      }
+    };
+
+    window.deleteTaskById = async function (id) {
+      if (db && currentUser) {
+        await deleteDoc(doc(getTasksCollectionRef(), id));
+        showToast("Deleted");
+      } else {
+        tasks = tasks.filter((t) => t.id !== id);
+        saveLocalTasks(tasks);
+        renderTasks();
+      }
+    };
+
+    // =========================================================================
+    // 5. DEADLINE INTENSITY CALCULATIONS (0-55% Emerald | 55-82% Amber | 82%+ Crimson)
+    // =========================================================================
+    function computeDeadlineMetrics(task) {
+      const now = Date.now();
+      const created = task.createdAt || (now - 3600000);
+      const deadline = task.deadline;
+
+      const totalWindow = Math.max(deadline - created, 60000);
+      const elapsed = now - created;
+      const remaining = deadline - now;
+
+      const rawPercent = Math.max(0, (elapsed / totalWindow) * 100);
+      const clampedPercent = Math.min(Math.max(rawPercent, 3), 100);
+
+      let tier = 'cool';
+      let barColor = 'bg-emerald-500';
+      let badgeStyle = 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10';
+      let cardAlert = '';
+
+      if (task.completed) {
+        tier = 'done';
+        barColor = 'bg-zinc-400 dark:bg-zinc-600';
+        badgeStyle = 'text-zinc-500 bg-zinc-500/10';
+      } else if (remaining <= 0) {
+        tier = 'overdue';
+        barColor = 'bg-rose-500';
+        badgeStyle = 'text-rose-600 dark:text-rose-400 bg-rose-500/15 animate-pulse-subtle';
+        cardAlert = 'border-rose-500/40';
+      } else if (rawPercent >= 82) {
+        tier = 'urgent';
+        barColor = 'bg-rose-500';
+        badgeStyle = 'text-rose-600 dark:text-rose-400 bg-rose-500/12';
+        cardAlert = 'border-rose-500/30';
+      } else if (rawPercent >= 55) {
+        tier = 'warm';
+        barColor = 'bg-amber-500';
+        badgeStyle = 'text-amber-600 dark:text-amber-400 bg-amber-500/12';
+      }
+
+      return {
+        rawPercent: Math.round(rawPercent),
+        clampedPercent: clampedPercent.toFixed(1),
+        tier,
+        barColor,
+        badgeStyle,
+        cardAlert,
+        countdownText: formatCountdown(remaining, task.completed),
+        remaining
+      };
+    }
+
+    function formatCountdown(ms, isCompleted) {
+      if (isCompleted) return 'Completed';
+      const absMs = Math.abs(ms);
+      const isOverdue = ms < 0;
+
+      const totalMins = Math.floor(absMs / 60000);
+      const totalHours = Math.floor(absMs / 3600000);
+      const days = Math.floor(totalHours / 24);
+      const hours = totalHours % 24;
+      const mins = totalMins % 60;
+
+      let label = '';
+      if (days >= 30) {
+        const months = Math.floor(days / 30);
+        const remDays = days % 30;
+        label = remDays > 0 ? `${months}mo ${remDays}d` : `${months}mo`;
+      } else if (days >= 1) {
+        label = `${days}d ${hours}h`;
+      } else if (totalHours >= 1) {
+        label = `${totalHours}h ${mins}m`;
+      } else {
+        label = `${Math.max(1, mins)}m`;
+      }
+
+      return isOverdue ? `Overdue by ${label}` : `${label} left`;
+    }
+
+    function getCategoryPillStyle(cat) {
+      switch (cat) {
+        case 'Work':
+          return 'text-sky-600 dark:text-sky-400 bg-sky-500/10';
+        case 'Study':
+          return 'text-violet-600 dark:text-violet-400 bg-violet-500/10';
+        case 'Personal':
+          return 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10';
+        case 'Errands':
+          return 'text-amber-600 dark:text-amber-400 bg-amber-500/10';
+        default:
+          return 'text-zinc-600 dark:text-zinc-400 bg-zinc-500/10';
+      }
+    }
+
+    // =========================================================================
+    // 6. RENDERING ENGINE
+    // =========================================================================
+    function renderTasks() {
+      const container = document.getElementById('tasks-container');
+      const activeTasks = tasks.filter((t) => !t.completed);
+      const completedTasks = tasks.filter((t) => t.completed);
+
+      // Demo banner toggle
+      const hasDemo = tasks.some((t) => t.isDemo);
+      const demoBanner = document.getElementById('demo-banner');
+      if (hasDemo) demoBanner.classList.remove('hidden');
+      else demoBanner.classList.add('hidden');
+
+      const upcomingList = activeTasks.filter((t) => t.horizon === 'upcoming');
+      const shortTermList = activeTasks.filter((t) => t.horizon === 'short-term');
+      const longTermList = activeTasks.filter((t) => t.horizon === 'long-term');
+
+      // Telemetry Calculations
+      let totalPressure = 0;
+      activeTasks.forEach((t) => {
+        totalPressure += Math.min(100, computeDeadlineMetrics(t).rawPercent);
+      });
+      const avgPressure = activeTasks.length > 0 ? Math.round(totalPressure / activeTasks.length) : 0;
+
+      const startOfToday = new Date();
+      startOfToday.setHours(0, 0, 0, 0);
+      const completedToday = completedTasks.filter((t) => (t.completedAt || 0) >= startOfToday.getTime()).length;
+
+      document.getElementById('count-all').textContent = activeTasks.length;
+      document.getElementById('count-upcoming').textContent = upcomingList.length;
+      document.getElementById('count-short-term').textContent = shortTermList.length;
+      document.getElementById('count-long-term').textContent = longTermList.length;
+      document.getElementById('count-completed').textContent = completedTasks.length;
+
+      document.getElementById('stat-active').textContent = activeTasks.length;
+      document.getElementById('stat-upcoming').textContent = upcomingList.length;
+      document.getElementById('stat-pressure').textContent = `${avgPressure}%`;
+      document.getElementById('stat-completed-today').textContent = completedToday;
+
+      const pressureDot = document.getElementById('stat-pressure-dot');
+      pressureDot.className = 'w-2 h-2 rounded-full ' + (avgPressure >= 82 ? 'bg-rose-500' : avgPressure >= 55 ? 'bg-amber-500' : 'bg-emerald-500');
+
+      // Filter & Sort Pipeline
+      const applyFilters = (list) => {
+        return list.filter((t) => {
+          const matchesCat = currentCategoryFilter === 'all' || t.category === currentCategoryFilter;
+          const q = searchQuery.toLowerCase();
+          const matchesSearch = !q || t.title.toLowerCase().includes(q) || (t.notes && t.notes.toLowerCase().includes(q));
+          return matchesCat && matchesSearch;
+        });
+      };
+
+      const applySort = (list) => {
+        return [...list].sort((a, b) => {
+          if (currentSortMode === 'urgency') {
+            return computeDeadlineMetrics(b).rawPercent - computeDeadlineMetrics(a).rawPercent;
+          }
+          if (currentSortMode === 'newest') {
+            return (b.createdAt || 0) - (a.createdAt || 0);
+          }
+          return a.deadline - b.deadline;
+        });
+      };
+
+      // Desktop 3-Column Horizon Board
+      const isDesktop = window.innerWidth >= 1024;
+      if (currentHorizonFilter === 'all' && desktopLayout === 'board' && isDesktop) {
+        const colUpcoming = applySort(applyFilters(upcomingList));
+        const colShort = applySort(applyFilters(shortTermList));
+        const colLong = applySort(applyFilters(longTermList));
+
+        container.innerHTML = `
+          <div class="grid grid-cols-3 gap-4 items-start">
+            ${renderBoardColumn('Upcoming', 'Next 72 hours', 'bg-rose-500', colUpcoming, 'upcoming')}
+            ${renderBoardColumn('Short-Term', '3 – 30 days', 'bg-amber-500', colShort, 'short-term')}
+            ${renderBoardColumn('Long-Term', 'Strategic > 30 days', 'bg-emerald-500', colLong, 'long-term')}
+          </div>
+        `;
+        return;
+      }
+
+      // Single-Stream / Mobile / Filtered View
+      let targetList = [];
+      if (currentHorizonFilter === 'completed') {
+        targetList = applyFilters(completedTasks).sort((a, b) => (b.completedAt || b.deadline) - (a.completedAt || a.deadline));
+      } else if (currentHorizonFilter === 'all') {
+        targetList = applySort(applyFilters(activeTasks));
+      } else {
+        targetList = applySort(applyFilters(activeTasks.filter((t) => t.horizon === currentHorizonFilter)));
+      }
+
+      if (targetList.length === 0) {
+        container.innerHTML = `
+          <div class="py-16 px-4 text-center surface-card border-dashed rounded-2xl max-w-md mx-auto">
+            <p class="text-sm font-semibold">No matching tasks</p>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Create a new task or adjust your horizon/tag filters.</p>
+            <button onclick="openTaskModal()" class="mt-4 px-3.5 py-2 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-semibold">
+              + New Task
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          ${targetList.map((t) => renderTaskCard(t, true)).join('')}
+        </div>
+      `;
+    }
+
+    function renderBoardColumn(title, subtitle, dotClass, items, horizonKey) {
+      return `
+        <div class="rounded-2xl bg-zinc-100/70 dark:bg-zinc-900/40 border hairline-border p-3 space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full ${dotClass}"></span>
+              <h2 class="text-xs font-semibold tracking-tight">${title}</h2>
+              <span class="text-[11px] font-mono text-zinc-500 tabular-nums">${items.length}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-zinc-400">${subtitle}</span>
+              <button onclick="openTaskModal(null, '${horizonKey}')" class="p-1 rounded-md hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors" title="Add to ${title}">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            ${
+              items.length > 0
+                ? items.map((t) => renderTaskCard(t, false)).join('')
+                : `<div class="py-10 text-center border border-dashed hairline-border rounded-xl text-[11px] text-zinc-400">
+                    Empty horizon
+                  </div>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTaskCard(task, showHorizonTag) {
+      const m = computeDeadlineMetrics(task);
+      const catStyle = getCategoryPillStyle(task.category);
+      const dueFormatted = new Date(task.deadline).toLocaleString([], {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+
+      const horizonNames = {
+        'upcoming': 'Upcoming',
+        'short-term': 'Short-Term',
+        'long-term': 'Long-Term'
+      };
+
+      return `
+        <article class="group surface-card ${m.cardAlert} rounded-xl p-3.5 flex flex-col justify-between gap-3">
+          <div>
+            <!-- Metadata Header -->
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-medium ${catStyle}">
+                  ${escapeHtml(task.category || 'Personal')}
+                </span>
+                ${
+                  showHorizonTag
+                    ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-zinc-100 dark:bg-zinc-800/80 text-zinc-500 dark:text-zinc-400">
+                        ${horizonNames[task.horizon] || 'Upcoming'}
+                      </span>`
+                    : ''
+                }
+              </div>
+
+              <!-- Quick Edit / Delete -->
+              <div class="flex items-center gap-0.5 opacity-90 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+                <button onclick="openTaskModal('${task.id}')" class="p-1 rounded-md hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors" title="Edit">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                </button>
+                <button onclick="deleteTaskById('${task.id}')" class="p-1 rounded-md hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-400 hover:text-rose-500 transition-colors" title="Delete">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Checkbox + Title & Notes -->
+            <div class="flex items-start gap-2.5">
+              <button onclick="toggleCompleteTask('${task.id}', this)" class="mt-0.5 w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-all ${
+                task.completed
+                  ? 'bg-emerald-500 border-emerald-500 text-white'
+                  : 'border-zinc-300 dark:border-zinc-700 hover:border-emerald-500 text-transparent hover:text-emerald-500/60'
+              }" title="${task.completed ? 'Reopen' : 'Complete'}">
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </button>
+
+              <div class="min-w-0 flex-1">
+                <h3 class="text-[13px] font-medium leading-snug break-words ${
+                  task.completed ? 'line-through text-zinc-400 dark:text-zinc-500' : ''
+                }">
+                  ${escapeHtml(task.title)}
+                </h3>
+                ${
+                  task.notes
+                    ? `<p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 line-clamp-2 leading-relaxed">${escapeHtml(task.notes)}</p>`
+                    : ''
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- Deadline Intensity Progress Track -->
+          <div class="pt-2.5 border-t hairline-border space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-[11px] tabular-nums">
+              <span class="px-1.5 py-0.5 rounded font-medium ${m.badgeStyle}">
+                ${m.countdownText}
+              </span>
+              <div class="flex items-center gap-2 text-zinc-500 dark:text-zinc-400">
+                <span>${dueFormatted}</span>
+                <span class="font-mono text-[10px] opacity-80">${m.rawPercent}%</span>
+              </div>
+            </div>
+
+            <div class="w-full h-1.5 rounded-full bg-zinc-200/80 dark:bg-zinc-800/90 overflow-hidden">
+              <div class="h-full rounded-full ${m.barColor} transition-all duration-500" style="width: ${m.clampedPercent}%;"></div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    // =========================================================================
+    // 7. THEME, KEYBOARD SHORTCUTS & UI CONTROLS
+    // =========================================================================
+    window.toggleTheme = function () {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', isDark ? '#09090B' : '#FAFAFA');
+    };
+
+    window.setHorizonFilter = function (filter) {
+      currentHorizonFilter = filter;
+      document.querySelectorAll('.filter-tab').forEach((btn) => {
+        const active = btn.getAttribute('data-filter') === filter;
+        btn.className = active
+          ? 'filter-tab active px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950'
+          : 'filter-tab px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/70';
+      });
+      renderTasks();
+    };
+
+    window.setCategoryFilter = function (cat) {
+      currentCategoryFilter = cat;
+      renderTasks();
+    };
+
+    window.setSortMode = function (mode) {
+      currentSortMode = mode;
+      renderTasks();
+    };
+
+    window.handleSearchInput = function (val) {
+      searchQuery = val.trim();
+      renderTasks();
+    };
+
+    window.setDesktopLayout = function (mode) {
+      desktopLayout = mode;
+      const boardBtn = document.getElementById('view-board-btn');
+      const listBtn = document.getElementById('view-list-btn');
+      if (mode === 'board') {
+        boardBtn.className = 'px-2.5 py-1 rounded-md text-xs font-medium transition-all bg-white dark:bg-zinc-800 text-zinc-950 dark:text-white shadow-xs';
+        listBtn.className = 'px-2.5 py-1 rounded-md text-xs font-medium transition-all text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200';
+      } else {
+        listBtn.className = 'px-2.5 py-1 rounded-md text-xs font-medium transition-all bg-white dark:bg-zinc-800 text-zinc-950 dark:text-white shadow-xs';
+        boardBtn.className = 'px-2.5 py-1 rounded-md text-xs font-medium transition-all text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200';
+      }
+      renderTasks();
+    };
+
+    window.openTaskModal = function (editId = null, defaultHorizon = 'upcoming') {
+      const modal = document.getElementById('task-modal');
+      const form = document.getElementById('task-form');
+      form.reset();
+
+      if (editId) {
+        const task = tasks.find((t) => t.id === editId);
+        if (!task) return;
+        document.getElementById('task-modal-title').textContent = 'Edit Task';
+        document.getElementById('task-id').value = task.id;
+        document.getElementById('task-title').value = task.title;
+        document.getElementById('task-notes').value = task.notes || '';
+        document.getElementById('task-category').value = task.category || 'Personal';
+        document.getElementById('task-deadline').value = toLocalDateTimeInput(task.deadline);
+        const radio = document.querySelector(`input[name="horizon"][value="${task.horizon}"]`);
+        if (radio) radio.checked = true;
+      } else {
+        document.getElementById('task-modal-title').textContent = 'New Task';
+        document.getElementById('task-id').value = '';
+        if (defaultHorizon === 'short-term') applyPreset('nextweek');
+        else if (defaultHorizon === 'long-term') applyPreset('1month');
+        else applyPreset('tomorrow9am');
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('task-title').focus(), 80);
+    };
+
+    window.openModal = function (id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    };
+
+    window.closeModal = function (id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    };
+
+    window.applyPreset = function (key) {
+      const target = new Date();
+      if (key === '2h') target.setHours(target.getHours() + 2);
+      else if (key === 'tomorrow9am') {
+        target.setDate(target.getDate() + 1);
+        target.setHours(9, 0, 0, 0);
+      } else if (key === 'nextweek') {
+        target.setDate(target.getDate() + 7);
+        target.setHours(18, 0, 0, 0);
+      } else if (key === '1month') {
+        target.setMonth(target.getMonth() + 1);
+        target.setHours(18, 0, 0, 0);
+      } else if (key === '3months') {
+        target.setMonth(target.getMonth() + 3);
+        target.setHours(18, 0, 0, 0);
+      }
+      document.getElementById('task-deadline').value = toLocalDateTimeInput(target.getTime());
+      autoSuggestHorizon();
+    };
+
+    window.autoSuggestHorizon = function () {
+      const val = document.getElementById('task-deadline').value;
+      if (!val) return;
+      const diffHours = (new Date(val).getTime() - Date.now()) / 3600000;
+      let suggested = 'upcoming';
+      if (diffHours > 24 * 30) suggested = 'long-term';
+      else if (diffHours > 72) suggested = 'short-term';
+      const radio = document.querySelector(`input[name="horizon"][value="${suggested}"]`);
+      if (radio) radio.checked = true;
+    };
+
+    function toLocalDateTimeInput(ms) {
+      const d = new Date(ms);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'px-3.5 py-2 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-medium shadow-lg transition-all duration-200';
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 200);
+      }, 2400);
+    }
+
+    // Keyboard-First Shortcuts (Cmd/Ctrl+K or N to Quick-Add, Escape to Close)
+    document.addEventListener('keydown', (e) => {
+      const activeTag = document.activeElement?.tagName;
+      const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+
+      if (e.key === 'Escape') {
+        closeModal('task-modal');
+        closeModal('sync-modal');
+        closeModal('guide-modal');
+        return;
+      }
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openTaskModal();
+        return;
+      }
+
+      if (!isTyping && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        openTaskModal();
+      }
+    });
+
+    window.addEventListener('resize', () => renderTasks());
+    setInterval(() => {
+      if (tasks.length > 0) renderTasks();
+    }, 30000);
+
+    initCloudSync();
+  </script>
+</body>
+</html>
